@@ -6,28 +6,31 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Phase 1 — pierwszy slice end-to-end w trakcie.** Cel: udowodnić że pipeline „tekst → Claude API (tool use) → ustrukturyzowany JSON → UI" działa, zanim dorzucimy bazę, Prismę, auth i resztę Fazy 1. Repo ma monorepo npm workspaces (`frontend/` Quasar v2, `backend/` Fastify v5 ESM), bez Prismy, bez Supabase, bez Pinii — to dochodzi w kolejnych slice'ach.
 
-Treat `architektura.md` jako źródło prawdy dla docelowego stosu i modelu danych. Sekcje "Phased delivery" niżej w tym pliku opisują w jakiej kolejności funkcjonalności wpadają.
+## Pliki dokumentacyjne — w Obsidian Vault, nie w repo
 
-## Pliki dokumentacyjne
+Cała dokumentacja narracyjna żyje w **Obsidian Vault** użytkownika, dostępnym dla Claude Code przez `additionalDirectories` w `.claude/settings.json`:
 
-| Plik | Rola |
-|---|---|
-| `architektura.md` | Wyłącznie architektura: stos, model danych Prismy, decyzje techniczne. Nie wsadzaj tu pomysłów/backlogu. |
-| `planning.md` | Pomysły, otwarte pytania, decyzje. Trzy sekcje: 🗂️ Backlog → 💬 Do przedyskutowania → ✅ Omówione. Pomysły odrzucone zostają w „Omówione" z adnotacją „odrzucone, bo …". |
-| `historia-zmian.md` | Dziennik prac w odwrotnej kolejności chronologicznej. Per dzień: **Zmiany**, **Decyzje**, **Podsumowanie dnia** (2–3 zdania). |
+```
+C:\Users\Angela\OneDrive\Dokumenty\Obsidian Vault\Recipe Analizator\
+├── architektura.md     — stos, model danych Prismy, decyzje techniczne (source of truth)
+├── planning.md         — pomysły, backlog, decyzje (🗂️ Backlog → 💬 Do przedyskutowania → ✅ Omówione)
+└── historia-zmian.md   — dziennik prac w odwrotnej kolejności chronologicznej (Zmiany / Decyzje / Podsumowanie dnia)
+```
+
+W tym repo zostają tylko `CLAUDE.md`, `README.md` i kod aplikacji. Dokumentacja jest poza gitem **świadomie** — Vault jest na OneDrive (backup), a użytkownik woli pracować w Obsidian.
 
 **Workflow utrzymywania dokumentacji** (ważne, użytkownik to wyraźnie wskazał):
-- Każda decyzja w sesji → dopisz do dzisiejszego wpisu w `historia-zmian.md` (sekcja Decyzje).
-- Każdy nowy pomysł z rozmowy → wpis w `planning.md` w odpowiedniej sekcji.
-- Każda strategiczna zmiana architektoniczna → kopia do `architektura.md`.
-- Aktualizacje dokumentacji lecą w tym samym commicie co odpowiadająca zmiana kodu — historia git pozostaje spójna.
+- Każda decyzja w sesji → dopisz do dzisiejszego wpisu w **Vault** `historia-zmian.md` (sekcja Decyzje).
+- Każdy nowy pomysł z rozmowy → wpis w **Vault** `planning.md` w odpowiedniej sekcji.
+- Każda strategiczna zmiana architektoniczna → kopia do **Vault** `architektura.md`.
+- Aktualizacje dokumentacji lecą równocześnie ze zmianami kodu, mimo że są w różnych lokalizacjach.
 - Na koniec sesji pracy → zamknij dzień w `historia-zmian.md` 2–3-zdaniowym podsumowaniem.
 
 ## Working language
 
-The user works in Polish — `architektura.md` and the user's notes are in Polish. Mirror the user's language: respond in Polish when the user writes in Polish, and keep code identifiers in English (per Vue/Fastify ecosystem conventions).
+The user works in Polish — Vault docs and notes are in Polish. Mirror the user's language: respond in Polish when the user writes in Polish, and keep code identifiers in English (per Vue/Fastify ecosystem conventions).
 
-## Architecture summary (target — see architektura.md for the full picture)
+## Architecture summary (target — see Vault `architektura.md` for the full picture)
 
 Aplikacja do wyciągania i porównywania przepisów kulinarnych (głównie serniki) z Instagrama i stron www. Docelowo publiczna, dystrybuowana przez App Store / Google Play / web.
 
@@ -53,7 +56,7 @@ When a request would pull work forward from a later phase, surface that — phas
 
 ## Data model anchors
 
-The Prisma schema in `architektura.md` (around line 100) is canonical. Key invariants:
+The Prisma schema in Vault `architektura.md` (around line 100) is canonical. Key invariants:
 
 - `Recipe.sourceType` ∈ `"instagram" | "website" | "manual"` — these strings are load-bearing for later scraping flows.
 - `Recipe.rawText` keeps the original text so re-extraction is possible if the AI prompt improves.
@@ -62,7 +65,7 @@ The Prisma schema in `architektura.md` (around line 100) is canonical. Key invar
 - `Category` is self-referencing (`parentId`), capped at 2 levels (e.g., "Ciasta" → "Serniki"). The 2-level cap is enforced in application code, not the schema.
 - `Nutrition.per` ∈ `"100g" | "serving"` — both values must be supported when nutrition lands in Phase 2.
 
-## Phase 1 verification checklist (from architektura.md)
+## Phase 1 verification checklist (from Vault `architektura.md`)
 
 When Phase 1 work feels "done," walk through this before declaring it:
 
@@ -75,4 +78,4 @@ When Phase 1 work feels "done," walk through this before declaring it:
 
 ## Living document
 
-`architektura.md` has a "Ficzery do omówienia" section at the bottom for backlog/discussion items. When the user proposes a new feature or open question, that's where it lives — not in scattered TODOs or new doc files.
+Backlog/discussion items live in Vault `planning.md`. When the user proposes a new feature or open question, that's where it lands — not in scattered TODOs or new doc files in the repo.

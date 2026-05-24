@@ -4,12 +4,16 @@ Aplikacja do wyciągania i porównywania przepisów kulinarnych (głównie serni
 
 ## Pliki dokumentacyjne
 
-| Plik | Rola |
-|---|---|
-| [`architektura.md`](architektura.md) | Stos technologiczny, model danych, decyzje architektoniczne |
-| [`planning.md`](planning.md) | Backlog pomysłów, otwarte pytania, decyzje (Backlog → Do przedyskutowania → Omówione) |
-| [`historia-zmian.md`](historia-zmian.md) | Dziennik prac (Zmiany / Decyzje / Podsumowanie dnia, w odwrotnej kolejności chronologicznej) |
-| [`CLAUDE.md`](CLAUDE.md) | Kontekst dla Claude Code |
+W tym repo: `CLAUDE.md` (kontekst dla Claude Code) i ten `README.md`.
+
+Dokumentacja narracyjna (architektura, backlog, dziennik) żyje w **osobnym Obsidian Vault** użytkownika:
+
+```
+OneDrive\Dokumenty\Obsidian Vault\Recipe Analizator\
+├── architektura.md     — stos, model danych, decyzje techniczne
+├── planning.md         — backlog pomysłów, otwarte pytania, decyzje
+└── historia-zmian.md   — dziennik prac
+```
 
 ## Uruchamianie
 
