@@ -1,0 +1,21 @@
+{
+  "name": "recipies-analizator",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Aplikacja do wyciągania i porównywania przepisów kulinarnych z Instagrama i stron www.",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "run-p dev:backend dev:frontend",
+    "dev:backend": "npm -w backend run dev",
+    "dev:frontend": "npm -w frontend run dev"
+  },
+  "devDependencies": {
+    "npm-run-all2": "^7.0.2"
+  }
+}

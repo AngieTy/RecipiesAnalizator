@@ -1,0 +1,29 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+.quasar/
+
+# environment variables (allow only .env.example)
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# editors
+.vscode/
+.idea/
+
+# Claude Code local settings (user-specific paths, hooks)
+.claude/
+
+# Obsidian (in case repo root is opened as vault)
+.obsidian/
