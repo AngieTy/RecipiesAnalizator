@@ -1,6 +1,7 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { env } from "./env.js";
+import { extractRoute } from "./routes/extract.js";
 
 const fastify = Fastify({
   logger: {
@@ -14,6 +15,8 @@ const fastify = Fastify({
 await fastify.register(cors, { origin: env.CORS_ORIGIN });
 
 fastify.get("/health", async () => ({ ok: true }));
+
+await fastify.register(extractRoute, { prefix: "/api" });
 
 const shutdown = async (signal: string) => {
   fastify.log.info({ signal }, "shutting down");
