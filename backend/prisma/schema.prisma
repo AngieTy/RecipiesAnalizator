@@ -1,0 +1,99 @@
+// Recipe Analyzer — schema Prismy (podzbiór fazy rdzenia).
+// Pełny model docelowy: Obsidian Vault → architektura.md.
+// Category, barcode scanner, ingredientHash (Faza 3) — świadomie pominięte/zarezerwowane.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                Int                @id @default(autoincrement())
+  email             String             @unique
+  name              String?
+  recipes           Recipe[]
+  customIngredients CustomIngredient[]
+  createdAt         DateTime           @default(now())
+}
+
+model Recipe {
+  id             Int          @id @default(autoincrement())
+  title          String
+  sourceUrl      String?
+  sourceType     String       @default("manual") // "instagram" | "website" | "manual" — load-bearing
+  rawText        String? // oryginalny tekst — zawsze trzymany (re-ekstrakcja po ulepszeniu promptu)
+  photoUrl       String?
+  servings       Int          @default(1)
+  categoryId     Int? // Category odłożone do slice'a kategorii — pole nullable, bez relacji
+  userId         Int
+  user           User         @relation(fields: [userId], references: [id])
+  ingredients    Ingredient[]
+  nutrition      Nutrition?
+  ingredientHash String? // zarezerwowane dla Fazy 3 (wykrywanie duplikatów) — nie liczyć
+  deletedAt      DateTime? // soft delete — nigdy hard-delete w normalnych flow
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Ingredient {
+  id                 Int               @id @default(autoincrement())
+  name               String
+  brand              String?
+  amount             Float?
+  unit               String?
+  amountInGrams      Float?
+  order              Int
+  nutritionPer100g   Json? // { calories, protein, carbs, fat }
+  nutritionSource    String? // "openfoodfacts_exact" | "openfoodfacts_fuzzy" | "claude" | "custom" | "manual"
+  matchConfidence    String? // "exact" | "high" | "medium" | "low"
+  barcode            String? // rezerwacja na barcode scanner (Faza 2)
+  offProductId       String?
+  customIngredientId Int?
+  customIngredient   CustomIngredient? @relation(fields: [customIngredientId], references: [id])
+  recipeId           Int
+  recipe             Recipe            @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+}
+
+model Nutrition {
+  id       Int    @id @default(autoincrement())
+  calories Float?
+  protein  Float?
+  carbs    Float?
+  fat      Float?
+  per      String @default("100g") // "100g" | "serving" — tu trzymamy sumę całego dania
+  recipeId Int    @unique
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+}
+
+model CustomIngredient {
+  id              Int          @id @default(autoincrement())
+  userId          Int
+  user            User         @relation(fields: [userId], references: [id])
+  name            String
+  brand           String?
+  barcode         String?
+  caloriesPer100g Float
+  protein         Float
+  carbs           Float
+  fat             Float
+  ingredients     Ingredient[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@unique([userId, name, brand])
+}
+
+model OffProductCache {
+  offProductId    String   @id
+  barcode         String?  @unique
+  name            String
+  brand           String?
+  caloriesPer100g Float
+  protein         Float
+  carbs           Float
+  fat             Float
+  fetchedAt       DateTime @default(now()) // TTL 30 dni — odśwież starszy
+}

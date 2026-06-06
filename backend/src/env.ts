@@ -3,6 +3,8 @@ import { z } from "zod";
 
 const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
+  DATABASE_URL: z.string().url(),
+  DIRECT_URL: z.string().url(),
   PORT: z.coerce.number().int().positive().default(3000),
   CORS_ORIGIN: z.string().url().default("http://localhost:9000"),
 });
