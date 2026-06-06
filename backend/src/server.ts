@@ -1,7 +1,9 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { env } from "./env.js";
+import { dbPlugin } from "./plugins/db.js";
 import { extractRoute } from "./routes/extract.js";
+import { recipesRoute } from "./routes/recipes.js";
 
 const fastify = Fastify({
   logger: {
@@ -13,10 +15,12 @@ const fastify = Fastify({
 });
 
 await fastify.register(cors, { origin: env.CORS_ORIGIN });
+await fastify.register(dbPlugin);
 
 fastify.get("/health", async () => ({ ok: true }));
 
 await fastify.register(extractRoute, { prefix: "/api" });
+await fastify.register(recipesRoute, { prefix: "/api" });
 
 const shutdown = async (signal: string) => {
   fastify.log.info({ signal }, "shutting down");
