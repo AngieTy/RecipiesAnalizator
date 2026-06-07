@@ -2,27 +2,30 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Current state (zaktualizowane 2026-05-31)
+## Current state (zaktualizowane 2026-06-07)
 
 > [!important] Na początku KAŻDEJ sesji
-> Przeczytaj najnowszy wpis w Vault `historia-zmian.md` — tam zawsze jest „gdzie skończyliśmy" + „na następny krok". Plan implementacji bieżącej pracy: `C:\Users\Angela\.claude\plans\musimy-przegada-fazy-naszego-zany-flamingo.md`.
+> Przeczytaj najnowszy wpis w Vault `historia-zmian.md` — tam zawsze jest „gdzie skończyliśmy" + „na następny krok". To źródło prawdy o stanie. (Plan `C:\Users\Angela\.claude\plans\musimy-przegada-fazy-naszego-zany-flamingo.md` to pierwotny podział S0–S4 — **częściowo nieaktualny** po przedefiniowaniu MVP 2026-06-06; trzymaj się Vault.)
 
-**Fazy zostały przepriorytetyzowane** (świadomie, względem sekcji „Phased delivery" niżej — pełen zapis w Vault `planning.md`, wpis 2026-05-31). Aktualny **rdzeń**: wklejony tekst → ekstrakcja Claude → przeliczenie na gramy (już działa) → Open Food Facts → makra dania → zapis + prosty front Quasar. **Auth i Instagram Share Sheet odłożone** do późniejszych faz; OCR/Whisper = Faza 3.
+**MVP przedefiniowane (2026-06-06)** + fazy przepriorytetyzowane (pełen zapis w Vault `planning.md`/`roadmap.md`). Aktualny **MVP rdzeń**: wklejony **link IG** → opis (Apify, fallback ręczne wklejenie) → ekstrakcja Claude → składniki + gramatura (już działa) → zapis → lista przepisów. Web/PWA, bez Capacitora. **Makra (Open Food Facts) zeszły do Fazy 2** (serwis gotowy, czeka); **auth + natywny Share Sheet** do późniejszych faz; OCR/Whisper z wideo = Faza 4.
 
-**Zrobione i zweryfikowane na żywej infrze (slice'y S0–S2):**
-- **S0** — baza: Prisma 7 + driver adapter `@prisma/adapter-pg` + Supabase; migracja `init` + seed usera `id=1`.
-- **S1** — `POST /api/recipes` (zapis Recipe + Ingredient[], `userId=1`).
-- **S2** — Open Food Facts: serwis `lookupNutrition` (v1 `cgi/search.pl` + retry + cache `OffProductCache`). Jeszcze bez trasy HTTP.
-- Wcześniej: `POST /api/recipes/extract` (Claude Haiku 4.5, tool use, prompt caching, Zod re-walidacja). Claude wyciąga w jednym strzale `brand`, `amountInGrams`, `servings` + konwersję °F→°C.
+**Roadmapa — Faza 1 = MVP:** 1.1 ekstrakcja ✅ · 1.2 baza+zapis ✅ · 1.3 import IG ✅ · **1.4 lista+szczegół ⏳ next** · 1.5 front Quasar.
 
-**Następne:** **S3** — `POST /api/recipes/enrich`, `POST /api/ingredients/estimate` (Claude fallback na żądanie), liczenie sumy makr (`Nutrition`), rozszerzony zapis o makra + `CustomIngredient`. **S4** — front Quasar (wklej → przegląd → zapisz; scaffold `npm create quasar` odpala użytkowniczka).
+**Zrobione i zweryfikowane na żywej infrze:**
+- **1.1** — `POST /api/recipes/extract` (Claude Haiku 4.5, tool use, prompt caching, Zod re-walidacja). Claude wyciąga w jednym strzale `brand`, `amountInGrams`, `servings` + konwersję °F→°C.
+- **1.2** — baza: Prisma 7 + driver adapter `@prisma/adapter-pg` + Supabase (migracja `init` + seed usera `id=1`) + `POST /api/recipes` (zapis Recipe + Ingredient[], `userId=1`).
+- **1.3** — import opisu z linku IG: `services/instagram.ts` (Apify `instagram-post-scraper`, run-sync) + `POST /api/recipes/import-preview` → `{ caption, sourceUrl }`. Commit `243be19`.
+- **2.1** (poza MVP, gotowy) — Open Food Facts: serwis `lookupNutrition` (v1 `cgi/search.pl` + retry + cache `OffProductCache`). Jeszcze bez trasy HTTP.
+
+**Następne:** **1.4** — `GET /api/recipes` (lista, `deletedAt=null`, sort `createdAt desc`) + `GET /api/recipes/:id` (szczegół ze składnikami). Potem **1.5** — front Quasar (link → podgląd → ekstrahuj → przegląd → zapisz → lista; scaffold `npm create quasar` odpala użytkowniczka).
 
 **Realia techniczne, które gryzą (nie powtarzaj tych błędów):**
 - **Prisma 7**: connection URL w `backend/prisma.config.ts` (NIE w `schema.prisma`); `PrismaClient` wymaga driver adaptera; seed konfigurowany w `prisma.config.ts` → `migrations.seed` (nie w `package.json`).
 - **Supabase**: `DATABASE_URL` i `DIRECT_URL` na **Session pooler (port 5432)**; transaction pooler (6543) psuje driver adapter `pg`.
-- **Open Food Facts**: `/api/v2/search` **ignoruje `search_terms`** → używaj legacy v1 `cgi/search.pl`. OFF bywa wolny i flaky → retry.
+- **Apify (import IG)**: aktor `apify/instagram-post-scraper`, URL posta wrzucamy do pola **`username`** (ten aktor NIE ma `directUrls` — to ma `apify/instagram-scraper`); endpoint **`run-sync-get-dataset-items`** (bez własnego pollingu). `APIFY_TOKEN` opcjonalny; każdy błąd importu = sygnał fallbacku ręcznego wklejenia opisu.
+- **Open Food Facts** (Faza 2): `/api/v2/search` **ignoruje `search_terms`** → używaj legacy v1 `cgi/search.pl`. OFF bywa wolny i flaky → retry.
 - **Brak auth**: `backend/src/auth.ts` → `CURRENT_USER_ID = 1` (jedno miejsce do podmiany, gdy wejdzie JWT).
-- **Testy lokalne**: uderzaj w `http://127.0.0.1:3000`, nie `localhost` (na Windows `localhost` idzie najpierw na IPv6 `::1`, a serwer słucha na IPv4).
+- **Testy lokalne**: uderzaj w `http://127.0.0.1:3000`, nie `localhost` (na Windows `localhost` idzie najpierw na IPv6 `::1`, a serwer słucha na IPv4). Standalone skrypty Prismy odpalaj z cwd `backend/` albo `dotenv.config({ path: "backend/.env" })` — inaczej `DATABASE_URL` się nie załaduje (ECONNREFUSED).
 
 ## Pliki dokumentacyjne — w Obsidian Vault, nie w repo
 
@@ -36,7 +39,7 @@ C:\Users\Angela\OneDrive\Dokumenty\Obsidian Vault\Recipe Analizator\
 │   └── etapy/            — osobny plik szczegółów na etap (Faza 1: faza-1-1…faza-1-5)
 ├── zadania.md            — uporządkowana lista: do zrobienia / zrobione / dług
 ├── planning.md           — lejek pomysłów i decyzji (🗂️ Backlog → 💬 Do przedyskutowania → ✅ Omówione)
-├── stan-implementacji.md — techniczny stan kodu: mapa modułów + Flow 1/2/3
+├── stan-implementacji.md — techniczny stan kodu: mapa modułów + Flow 1–4
 ├── historia-zmian.md     — dziennik zmian w odwrotnej kolejności (Zmiany / Decyzje / Podsumowanie dnia)
 └── jak-testowac.md       — instrukcje testowania + checklist Fazy 1
 ```
