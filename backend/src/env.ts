@@ -3,6 +3,7 @@ import { z } from "zod";
 
 const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
+  APIFY_TOKEN: z.string().optional(),
   DATABASE_URL: z.string().url(),
   DIRECT_URL: z.string().url(),
   PORT: z.coerce.number().int().positive().default(3000),

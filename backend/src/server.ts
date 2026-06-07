@@ -4,6 +4,7 @@ import { env } from "./env.js";
 import { dbPlugin } from "./plugins/db.js";
 import { extractRoute } from "./routes/extract.js";
 import { recipesRoute } from "./routes/recipes.js";
+import { importRoute } from "./routes/import.js";
 
 const fastify = Fastify({
   logger: {
@@ -21,6 +22,7 @@ fastify.get("/health", async () => ({ ok: true }));
 
 await fastify.register(extractRoute, { prefix: "/api" });
 await fastify.register(recipesRoute, { prefix: "/api" });
+await fastify.register(importRoute, { prefix: "/api" });
 
 const shutdown = async (signal: string) => {
   fastify.log.info({ signal }, "shutting down");
