@@ -9,7 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **MVP przedefiniowane (2026-06-06)** + fazy przepriorytetyzowane (pełen zapis w Vault `planning.md`/`roadmap.md`). Aktualny **MVP rdzeń**: wklejony **link IG** → opis (Apify, fallback ręczne wklejenie) → ekstrakcja Claude → składniki + gramatura (już działa) → zapis → lista przepisów. Web/PWA, bez Capacitora. **Makra (Open Food Facts) zeszły do Fazy 2** (serwis gotowy, czeka); **auth + natywny Share Sheet** do późniejszych faz; OCR/Whisper z wideo = Faza 4.
 
-**Roadmapa — Faza 1 = MVP:** 1.1 ekstrakcja ✅ · 1.2 baza+zapis ✅ · 1.3 import IG ✅ · **1.4 lista+szczegół ⏳ next** · 1.5 front Quasar.
+**Roadmapa — Faza 1 = MVP:** 1.1 ekstrakcja ✅ · 1.2 baza+zapis ✅ · 1.3 import IG ✅ · 1.4 lista+szczegół ✅ · **1.5 front Quasar ⏳ next**.
 
 **Zrobione i zweryfikowane na żywej infrze:**
 - **1.1** — `POST /api/recipes/extract` (Claude Haiku 4.5, tool use, prompt caching, Zod re-walidacja). Claude wyciąga w jednym strzale `brand`, `amountInGrams`, `servings` + konwersję °F→°C.
@@ -17,7 +17,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **1.3** — import opisu z linku IG: `services/instagram.ts` (Apify `instagram-post-scraper`, run-sync) + `POST /api/recipes/import-preview` → `{ caption, sourceUrl }`. Commit `243be19`.
 - **2.1** (poza MVP, gotowy) — Open Food Facts: serwis `lookupNutrition` (v1 `cgi/search.pl` + retry + cache `OffProductCache`). Jeszcze bez trasy HTTP.
 
-**Następne:** **1.4** — `GET /api/recipes` (lista, `deletedAt=null`, sort `createdAt desc`) + `GET /api/recipes/:id` (szczegół ze składnikami). Potem **1.5** — front Quasar (link → podgląd → ekstrahuj → przegląd → zapisz → lista; scaffold `npm create quasar` odpala użytkowniczka).
+- **1.4** — `GET /api/recipes` (lista, `deletedAt=null`, sort `createdAt desc`) + `GET /api/recipes/:id` (`findFirst` po `id+userId+deletedAt`, składniki po `order`, 404/400). Zweryfikowane na żywej bazie. Tym samym **backend MVP domknięty**.
+
+**Następne:** **1.5** — front Quasar (link → podgląd → ekstrahuj → przegląd → zapisz → lista; scaffold `npm create quasar` odpala użytkowniczka).
 
 **Realia techniczne, które gryzą (nie powtarzaj tych błędów):**
 - **Prisma 7**: connection URL w `backend/prisma.config.ts` (NIE w `schema.prisma`); `PrismaClient` wymaga driver adaptera; seed konfigurowany w `prisma.config.ts` → `migrations.seed` (nie w `package.json`).
