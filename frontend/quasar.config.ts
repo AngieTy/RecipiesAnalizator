@@ -2,6 +2,11 @@
 // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file
 
 import { defineConfig } from "#q-app";
+import { fileURLToPath } from "node:url";
+
+// Root monorepo (o katalog wyżej niż frontend/) — npm hoistuje część zależności
+// (np. font `material-icons`) do root node_modules, poza katalog projektu Vite.
+const monorepoRoot = fileURLToPath(new URL("..", import.meta.url));
 
 export default defineConfig((/* ctx */) => {
   return {
@@ -11,7 +16,7 @@ export default defineConfig((/* ctx */) => {
     // app boot file (/src/boot)
     // --> boot files are part of "main.js"
     // https://v2.quasar.dev/quasar-cli-vite/boot-files
-    boot: [],
+    boot: ["icons"],
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#css
     css: ["app.scss"],
@@ -26,8 +31,10 @@ export default defineConfig((/* ctx */) => {
       // 'line-awesome',
       // 'roboto-font-latin-ext', // this or either 'roboto-font', NEVER both!
 
-      "roboto-font", // optional, you are not bound to it
-      "material-icons" // optional, you are not bound to it
+      // UWAGA: w @quasar/extras v2 + app-vite v3 RC te wpisy NIE wstrzykują
+      // fontów (CSS przeniesiony pod exports/, nieeksponowany w mapie exports).
+      // Material Icons self-hostujemy pakietem `material-icons` (boot/icons.ts).
+      "roboto-font" // font tekstu; jak przestanie działać — też do self-hostu
     ],
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#build
@@ -46,7 +53,7 @@ export default defineConfig((/* ctx */) => {
       // https://v2.quasar.dev/quasar-cli-vite/page-routing-with-vue-router#filename-based-routing
       filenameBasedRouting: true,
 
-      vueRouterMode: "hash" // available values: 'hash', 'history'
+      vueRouterMode: "hash", // available values: 'hash', 'history'
       // vueRouterBase,
       // vueDevtools,
 
@@ -57,7 +64,16 @@ export default defineConfig((/* ctx */) => {
       // minify: false,
       // distDir
 
-      // extendViteConf (viteConf) {},
+      extendViteConf(viteConf) {
+        // Pozwól Vite dev serwować pliki z hoistowanych zależności w root
+        // node_modules (inaczej /@fs poza frontend/ → 403, np. woff2 ikon).
+        viteConf.server ??= {};
+        viteConf.server.fs ??= {};
+        viteConf.server.fs.allow = [
+          ...(viteConf.server.fs.allow ?? []),
+          monorepoRoot
+        ];
+      }
       // viteVuePluginOptions: {},
 
       // vitePlugins: [
@@ -68,7 +84,13 @@ export default defineConfig((/* ctx */) => {
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#devserver
     devServer: {
       // https: true,
-      open: true // opens browser window automatically
+      port: 9000,
+      open: true, // opens browser window automatically
+      // Backend Fastify słucha na IPv4 — 127.0.0.1, NIE localhost (na Windows
+      // localhost idzie najpierw na IPv6 ::1 i proxy dostaje ECONNREFUSED).
+      proxy: {
+        "/api": "http://127.0.0.1:3000"
+      }
     },
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file#framework
@@ -86,7 +108,7 @@ export default defineConfig((/* ctx */) => {
       // directives: [],
 
       // Quasar plugins
-      plugins: []
+      plugins: ["Notify", "Loading"]
     },
 
     // animations: 'all', // --- includes all animations

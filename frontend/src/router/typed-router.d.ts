@@ -20,9 +20,9 @@ import type {
 
 declare module 'vue-router' {
   interface TypesConfig {
-    ParamParsers:
-      | never
+    _ParamParsers: {}
     RouteNamedMap: import('vue-router/auto-routes').RouteNamedMap
+    _RouteFileInfoMap: import('vue-router/auto-routes')._RouteFileInfoMap
   }
 }
 
@@ -37,7 +37,8 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       Record<never, never>,
       | '//(index)'
-      | '//second'
+      | '//import'
+      | '//recipe/[id]'
     >,
     '//(index)': RouteRecordInfo<
       '//(index)',
@@ -46,11 +47,18 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '//second': RouteRecordInfo<
-      '//second',
-      '/second',
+    '//import': RouteRecordInfo<
+      '//import',
+      '/import',
       Record<never, never>,
       Record<never, never>,
+      | never
+    >,
+    '//recipe/[id]': RouteRecordInfo<
+      '//recipe/[id]',
+      '/recipe/:id',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
       | never
     >,
     '/[...path]': RouteRecordInfo<
@@ -77,27 +85,44 @@ declare module 'vue-router/auto-routes' {
       routes:
         | '/'
         | '//(index)'
-        | '//second'
+        | '//import'
+        | '//recipe/[id]'
       views:
         | 'default'
+      pathParamNames:
+        | never
     }
     'src/pages/index/(index).vue': {
       routes:
         | '//(index)'
       views:
         | never
+      pathParamNames:
+        | never
     }
-    'src/pages/index/second.vue': {
+    'src/pages/index/import.vue': {
       routes:
-        | '//second'
+        | '//import'
       views:
         | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/index/recipe/[id].vue': {
+      routes:
+        | '//recipe/[id]'
+      views:
+        | never
+      pathParamNames:
+        | 'id'
     }
     'src/pages/[...path].vue': {
       routes:
         | '/[...path]'
       views:
         | never
+      pathParamNames:
+        | 'path'
     }
   }
 
