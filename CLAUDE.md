@@ -2,14 +2,14 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Current state (zaktualizowane 2026-06-07)
+## Current state (zaktualizowane 2026-07-03)
 
 > [!important] Na początku KAŻDEJ sesji
 > Przeczytaj najnowszy wpis w Vault `historia-zmian.md` — tam zawsze jest „gdzie skończyliśmy" + „na następny krok". To źródło prawdy o stanie. (Plan `C:\Users\Angela\.claude\plans\musimy-przegada-fazy-naszego-zany-flamingo.md` to pierwotny podział S0–S4 — **częściowo nieaktualny** po przedefiniowaniu MVP 2026-06-06; trzymaj się Vault.)
 
 **MVP przedefiniowane (2026-06-06)** + fazy przepriorytetyzowane (pełen zapis w Vault `planning.md`/`roadmap.md`). Aktualny **MVP rdzeń**: wklejony **link IG** → opis (Apify, fallback ręczne wklejenie) → ekstrakcja Claude → składniki + gramatura (już działa) → zapis → lista przepisów. Web/PWA, bez Capacitora. **Makra (Open Food Facts) zeszły do Fazy 2** (serwis gotowy, czeka); **auth + natywny Share Sheet** do późniejszych faz; OCR/Whisper z wideo = Faza 4.
 
-**Roadmapa — Faza 1 = MVP:** 1.1 ekstrakcja ✅ · 1.2 baza+zapis ✅ · 1.3 import IG ✅ · 1.4 lista+szczegół ✅ · **1.5 front Quasar ⏳ next**.
+**Roadmapa — Faza 1 = MVP ✅ DOMKNIĘTA (2026-07-03):** 1.1 ekstrakcja ✅ · 1.2 baza+zapis ✅ · 1.3 import IG ✅ · 1.4 lista+szczegół ✅ · **1.5 front Quasar ✅**. Cały rdzeń MVP działa w UI (backend + front).
 
 **Zrobione i zweryfikowane na żywej infrze:**
 - **1.1** — `POST /api/recipes/extract` (Claude Haiku 4.5, tool use, prompt caching, Zod re-walidacja). Claude wyciąga w jednym strzale `brand`, `amountInGrams`, `servings` + konwersję °F→°C.
@@ -18,8 +18,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **2.1** (poza MVP, gotowy) — Open Food Facts: serwis `lookupNutrition` (v1 `cgi/search.pl` + retry + cache `OffProductCache`). Jeszcze bez trasy HTTP.
 
 - **1.4** — `GET /api/recipes` (lista, `deletedAt=null`, sort `createdAt desc`) + `GET /api/recipes/:id` (`findFirst` po `id+userId+deletedAt`, składniki po `order`, 404/400). Zweryfikowane na żywej bazie. Tym samym **backend MVP domknięty**.
+- **1.5** — front Quasar (`frontend/`, app-vite v3 RC, Vue 3.5 + TS + Pinia, file-based routing): cały przepływ MVP w UI — `services/api.ts` (typy DTO 1:1 + `ApiError`), store Pinia na listę, kreator `pages/index/import.vue` (link IG → import → ekstrakcja → przegląd → zapis, z fallbackiem ręcznym), lista, szczegół `recipe/[id].vue`, edytowalny `IngredientsTable`. Dev proxy `/api → 127.0.0.1:3000` (port 9000). Zweryfikowane w przeglądarce (typecheck/lint/kompilacja/render). Commity `32e3369` (scaffold) + `ac0a40f` (przepływ + fix ikon).
 
-**Następne:** **1.5** — front Quasar (link → podgląd → ekstrahuj → przegląd → zapisz → lista; scaffold `npm create quasar` odpala użytkowniczka).
+**Następne:** żywy test end-to-end MVP (backend z kluczami + checklist Vault `jak-testowac.md`) — jedyny niezweryfikowany fragment. Potem decyzja: **Faza 2** (makra/OFF — serwis 2.1 gotowy) albo dopieszczenie frontu (np. ikony SVG). Backlog/decyzje → Vault `planning.md`.
 
 **Realia techniczne, które gryzą (nie powtarzaj tych błędów):**
 - **Prisma 7**: connection URL w `backend/prisma.config.ts` (NIE w `schema.prisma`); `PrismaClient` wymaga driver adaptera; seed konfigurowany w `prisma.config.ts` → `migrations.seed` (nie w `package.json`).
@@ -28,6 +29,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Open Food Facts** (Faza 2): `/api/v2/search` **ignoruje `search_terms`** → używaj legacy v1 `cgi/search.pl`. OFF bywa wolny i flaky → retry.
 - **Brak auth**: `backend/src/auth.ts` → `CURRENT_USER_ID = 1` (jedno miejsce do podmiany, gdy wejdzie JWT).
 - **Testy lokalne**: uderzaj w `http://127.0.0.1:3000`, nie `localhost` (na Windows `localhost` idzie najpierw na IPv6 `::1`, a serwer słucha na IPv4). Standalone skrypty Prismy odpalaj z cwd `backend/` albo `dotenv.config({ path: "backend/.env" })` — inaczej `DATABASE_URL` się nie załaduje (ECONNREFUSED).
+- **Front (Quasar app-vite v3 RC + monorepo)**: dev proxy w `frontend/quasar.config.ts` → `/api` na **`127.0.0.1:3000`** (nie `localhost`). Ikony: `@quasar/extras` v2 **nie wstrzykuje webfontu**, a hoistowany do root `node_modules` font dostaje **403 z Vite `/@fs`** — dlatego self-host pakietem `material-icons` (`boot/icons.ts`) + `server.fs.allow` na root monorepo w `extendViteConf`. Cokolwiek hoistowanego do root `node_modules` wymaga `fs.allow`. Pełna diagnoza + lekcje → Vault `hard-parts.md`.
 
 ## Pliki dokumentacyjne — w Obsidian Vault, nie w repo
 
