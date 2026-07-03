@@ -17,7 +17,8 @@ export const extractRoute: FastifyPluginAsync = async (fastify) => {
     if (!parsed.success) {
       return reply.status(400).send({
         error: "validation_failed",
-        message: parsed.error.issues[0]?.message ?? "Nieprawidłowe dane wejściowe.",
+        message:
+          parsed.error.issues[0]?.message ?? "Nieprawidłowe dane wejściowe.",
         issues: parsed.error.issues,
       });
     }
@@ -44,7 +45,8 @@ export const extractRoute: FastifyPluginAsync = async (fastify) => {
         request.log.warn({ err }, "Anthropic rate limit");
         return reply.status(429).send({
           error: "rate_limited",
-          message: "Przekroczono limit zapytań do Claude API. Spróbuj za chwilę.",
+          message:
+            "Przekroczono limit zapytań do Claude API. Spróbuj za chwilę.",
         });
       }
       if (

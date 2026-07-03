@@ -30,7 +30,8 @@ export class InstagramFetchError extends Error {
 }
 
 // /p/ — post, /reel/ + /tv/ — rolki/IGTV (mają opis tak samo jak posty).
-const IG_POST_URL = /^https?:\/\/(www\.)?instagram\.com\/(p|reel|reels|tv)\/[\w-]+/i;
+const IG_POST_URL =
+  /^https?:\/\/(www\.)?instagram\.com\/(p|reel|reels|tv)\/[\w-]+/i;
 
 export function isInstagramPostUrl(url: string): boolean {
   return IG_POST_URL.test(url.trim());

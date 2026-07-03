@@ -9,8 +9,12 @@ export const saveRecipeBodySchema = z.object({
   servings: z.number().int().positive().default(1),
   sourceType: z.enum(["instagram", "website", "manual"]).default("manual"),
   sourceUrl: z.string().url().optional(),
-  rawText: z.string().min(1, "rawText jest wymagany — trzymamy oryginalny tekst."),
-  ingredients: z.array(ingredientSchema).min(1, "Przepis musi mieć co najmniej jeden składnik."),
+  rawText: z
+    .string()
+    .min(1, "rawText jest wymagany — trzymamy oryginalny tekst."),
+  ingredients: z
+    .array(ingredientSchema)
+    .min(1, "Przepis musi mieć co najmniej jeden składnik."),
 });
 
 export type SaveRecipeBody = z.infer<typeof saveRecipeBodySchema>;

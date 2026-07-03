@@ -43,7 +43,9 @@ export const importRoute: FastifyPluginAsync = async (fastify) => {
     } catch (err) {
       if (err instanceof ApifyConfigError) {
         request.log.error({ err }, "Apify token not configured");
-        return reply.status(500).send({ error: err.code, message: err.message });
+        return reply
+          .status(500)
+          .send({ error: err.code, message: err.message });
       }
       if (err instanceof InstagramFetchError) {
         request.log.warn({ err }, "Instagram import failed");
