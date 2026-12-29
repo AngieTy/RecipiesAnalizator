@@ -23,22 +23,23 @@
     "postinstall": "quasar prepare --silent"
   },
   "dependencies": {
-    "@quasar/extras": "^2.0.0",
+    "@quasar/extras": "^2.1.0",
     "material-icons": "^1.13.14",
     "pinia": "^3.0.1",
-    "quasar": "^2.20.0",
-    "vue": "^3.5.22",
-    "vue-router": "^5.0.6"
+    "quasar": "^2.37.0",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.7"
   },
   "devDependencies": {
-    "@quasar/app-vite": "^3.0.0-rc.3",
+    "@quasar/app-vite": "^3.11.0",
     "@types/node": "^22.19.11",
     "autoprefixer": "^10.4.27",
-    "oxfmt": "^0.x",
-    "oxlint": "^1.x",
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0",
     "oxlint-tsgolint": "^0.x",
     "typescript": "^6.0.0",
-    "vue-tsc": "^3.3.3"
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.5"
   },
   "engines": {
     "node": ">= 26 || ^24 || ^22.12"
