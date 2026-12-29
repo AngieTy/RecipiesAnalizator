@@ -151,11 +151,15 @@ export function recipeRoutes(app: FastifyInstance, deps: AppDeps): void {
         rawText,
         tags.map((t) => t.name),
       );
+      // Drugi odczyt tego samego przepisu mógł się skończyć wcześniej,
+      // a jego wynik może być już poprawiony ręcznie.
+      const current = await findRecipe(id);
+      if (current?.status !== "reading") return current ?? notFound(reply);
       return await writeContent(id, content, { status: "review" });
     } catch (err) {
       request.log.warn({ err, id }, "recipe read failed");
-      return prisma.recipe.update({
-        where: { id },
+      await prisma.recipe.updateMany({
+        where: { id, status: "reading" },
         data: {
           status: "failed",
           readError:
@@ -163,8 +167,8 @@ export function recipeRoutes(app: FastifyInstance, deps: AppDeps): void {
               ? err.message
               : "Odczyt się nie udał. Spróbuj ponownie.",
         },
-        include: full,
       });
+      return findRecipe(id);
     }
   });
 

@@ -192,6 +192,18 @@ test("sprawdzonego przepisu nie da się nadpisać ponownym odczytem", async () =
   expect((await call("GET", `/recipes/${id}`)).body.title).toBe("Mój sernik");
 });
 
+test("spóźniony odczyt nie nadpisuje poprawionego przepisu", async () => {
+  const { body } = await call("POST", "/recipes", { url: IG });
+  let finish!: (c: RecipeContent) => void;
+  extract.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+  const slow = call("POST", `/recipes/${body.id}/read`);
+  await vi.waitFor(() => expect(extract).toHaveBeenCalled());
+
+  await call("PUT", `/recipes/${body.id}`, { ...content, title: "Mój" });
+  finish(content);
+  expect((await slow).body).toMatchObject({ status: "ready", title: "Mój" });
+});
+
 test("Claude dostaje listę używanych tagów", async () => {
   await readRecipe();
   const { body } = await call("POST", "/recipes", { text: TEXT });
