@@ -5,7 +5,7 @@
 // req/min/IP dla search. Bierzemy tylko makra per 100g (nutrition_data_per === "100g").
 
 const OFF_SEARCH_URL = "https://world.openfoodfacts.org/cgi/search.pl";
-const OFF_USER_AGENT = "RecipeAnalyzer/0.1 (angelikatyburska@gmail.com)";
+const OFF_USER_AGENT = "RecipeAnalyzer/0.1";
 const TIMEOUT_MS = 12000;
 
 export interface OffPer100g {

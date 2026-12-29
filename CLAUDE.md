@@ -25,7 +25,7 @@ Pozostałe pliki opisują starą koncepcję i służą jako historia.
 ## Pułapki
 
 - **Prisma 7**: adres bazy jest w `backend/prisma.config.ts`, a `PrismaClient` wymaga driver adaptera.
-- **Supabase**: oba adresy na Session pooler (port 5432). Transaction pooler (6543) psuje adapter `pg`.
+- **Baza lokalna i testowa** to PGlite. Wersja `@electric-sql/pglite` musi być taka jak w `pglite-prisma-adapter`, inaczej typy się nie zgadzają. Dane z `npm run dev` leżą w `~/.recipe-analyzer/db`, poza OneDrive.
 - **Apify**: aktor `instagram-post-scraper` przyjmuje URL posta w polu `username`.
 - **Open Food Facts**: szukanie po nazwie działa tylko w `cgi/search.pl`, bo `/api/v2/search` ignoruje `search_terms`. Marka w zapytaniu pogarsza wyniki. Serwis bywa wolny, stąd ponowienia.
 - **Adresy lokalne**: używaj `127.0.0.1`, bo `localhost` na Windows trafia najpierw na IPv6, a serwer słucha na IPv4.

@@ -1,29 +1,24 @@
 # Recipe Analyzer
 
-Aplikacja do wyciągania i porównywania przepisów kulinarnych (głównie serników) z Instagrama i stron www. Docelowo publiczna, dystrybuowana przez App Store / Google Play / web.
-
-## Pliki dokumentacyjne
-
-W tym repo: `CLAUDE.md` (kontekst dla Claude Code) i ten `README.md`.
-
-Dokumentacja narracyjna (architektura, backlog, dziennik) żyje w **osobnym Obsidian Vault** użytkownika:
-
-```
-OneDrive\Dokumenty\Obsidian Vault\Recipe Analizator\
-├── architektura.md     — stos, model danych, decyzje techniczne
-├── planning.md         — backlog pomysłów, otwarte pytania, decyzje
-└── historia-zmian.md   — dziennik prac
-```
+Osobisty zeszyt z wypiekami: zapis przepisu z Instagrama, odczyt składników i kroków, szybkie szukanie.
 
 ## Uruchamianie
 
-Wymagania: Node 22+ (rozwijane na Node 25).
+Wymagany Node 22 lub nowszy.
 
 ```powershell
 npm install
-Copy-Item backend\.env.example backend\.env
-# wklej ANTHROPIC_API_KEY w backend/.env
+npm -w backend run db:generate
+Copy-Item backend\.env.example backend\.env   # potem wpisz ANTHROPIC_API_KEY i APIFY_TOKEN
 npm run dev
 ```
 
-Backend (Fastify) uruchamia się na `http://localhost:3000`, frontend (Quasar SPA) na `http://localhost:9000`.
+Backend działa na `http://127.0.0.1:3000`, front na `http://localhost:9000`. Lokalna baza tworzy się sama.
+
+## Sprawdzenie backendu
+
+```powershell
+npm -w backend run test
+npm -w backend run typecheck
+npm -w backend run format:check
+```
