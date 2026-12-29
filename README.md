@@ -19,6 +19,7 @@ Backend działa na `http://127.0.0.1:3000`, front na `http://localhost:9000`. Lo
 
 ```powershell
 npm -w backend run test
+npm -w frontend run test
 npm -w backend run typecheck
 npm -w backend run format:check
 ```

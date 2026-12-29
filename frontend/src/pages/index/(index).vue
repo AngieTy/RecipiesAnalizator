@@ -1,125 +1,148 @@
 <template>
-  <q-page padding>
-    <div class="row items-center justify-between q-mb-md">
-      <div class="text-h5">Moje przepisy</div>
-      <q-btn
-        color="primary"
-        icon="add"
-        label="Dodaj przepis"
-        to="/import"
-        no-caps
-      />
+  <q-page class="page">
+    <q-input
+      v-model="store.query"
+      type="search"
+      outlined
+      clearable
+      bg-color="white"
+      placeholder="Nazwa, składnik lub tag"
+      aria-label="Szukaj przepisu"
+      @clear="store.query = ''"
+    >
+      <template #prepend><q-icon name="search" /></template>
+    </q-input>
+
+    <div v-if="tags.length" class="tag-row q-mt-sm" aria-label="Tagi">
+      <q-chip
+        v-for="name in tags"
+        :key="name"
+        clickable
+        :color="store.tag === name ? 'primary' : 'grey-3'"
+        :text-color="store.tag === name ? 'white' : 'dark'"
+        :aria-pressed="store.tag === name"
+        @click="store.tag = store.tag === name ? null : name"
+      >
+        {{ name }}
+      </q-chip>
     </div>
 
-    <!-- Ładowanie -->
-    <div v-if="store.loading" class="q-gutter-md">
-      <q-card v-for="n in 3" :key="n" flat bordered>
-        <q-card-section>
-          <q-skeleton type="text" width="50%" class="text-h6" />
-          <q-skeleton type="text" width="30%" />
-        </q-card-section>
-      </q-card>
-    </div>
-
-    <!-- Błąd -->
-    <q-banner v-else-if="store.error" class="bg-red-1 text-red-9" rounded>
-      <template #avatar>
-        <q-icon name="error" color="negative" />
-      </template>
+    <q-banner v-if="store.error" rounded class="bg-red-1 text-negative q-mt-md">
       {{ store.error }}
       <template #action>
-        <q-btn
-          flat
-          color="negative"
-          label="Spróbuj ponownie"
-          @click="store.fetchList()"
-        />
+        <q-btn flat no-caps label="Spróbuj ponownie" @click="store.load()" />
       </template>
     </q-banner>
 
-    <!-- Pusto -->
-    <div
-      v-else-if="store.recipes.length === 0"
-      class="column items-center q-pa-xl text-grey"
-    >
-      <q-icon name="menu_book" size="64px" class="q-mb-md" />
-      <div class="text-subtitle1 q-mb-md"
-        >Nie masz jeszcze żadnych przepisów.</div
-      >
-      <q-btn
-        color="primary"
-        icon="add"
-        label="Dodaj pierwszy"
-        to="/import"
-        no-caps
-      />
+    <div v-if="!store.recipes && !store.error" class="flex flex-center q-pa-xl">
+      <q-spinner color="primary" size="40px" />
     </div>
 
-    <!-- Lista -->
-    <div v-else class="q-gutter-md">
-      <q-card
-        v-for="recipe in store.recipes"
-        :key="recipe.id"
-        flat
+    <template v-else-if="store.recipes">
+      <div v-if="!store.recipes.length" class="text-center q-py-xl">
+        <p class="text-subtitle1">Nie masz jeszcze żadnych przepisów.</p>
+        <q-btn
+          color="primary"
+          unelevated
+          no-caps
+          icon="add"
+          label="Dodaj pierwszy"
+          to="/add"
+        />
+      </div>
+
+      <div v-else-if="!found.length" class="text-center q-py-xl">
+        <p class="text-subtitle1">Nic nie pasuje do wyszukiwania.</p>
+        <q-btn
+          flat
+          no-caps
+          color="primary"
+          label="Pokaż wszystkie"
+          @click="showAll"
+        />
+      </div>
+
+      <q-list
+        v-else
+        separator
         bordered
-        clickable
-        v-ripple
-        @click="openRecipe(recipe.id)"
-        class="cursor-pointer"
+        class="bg-white rounded-borders q-mt-md"
       >
-        <q-card-section class="row items-center justify-between">
-          <div>
-            <div class="text-h6">{{ recipe.title }}</div>
-            <div class="text-caption text-grey">
-              {{ recipe.servings }} porcji · {{ formatDate(recipe.createdAt) }}
-            </div>
-          </div>
-          <q-badge
-            :color="sourceColor(recipe.sourceType)"
-            :label="sourceLabel(recipe.sourceType)"
-          />
-        </q-card-section>
-      </q-card>
-    </div>
+        <q-item
+          v-for="recipe in found"
+          :key="recipe.id"
+          clickable
+          :to="`/recipe/${recipe.id}`"
+          class="q-py-md"
+        >
+          <q-item-section>
+            <q-item-label class="text-subtitle1 text-weight-bold">
+              {{ displayTitle(recipe) }}
+            </q-item-label>
+            <q-item-label v-if="details(recipe)" class="muted">
+              {{ details(recipe) }}
+            </q-item-label>
+            <q-item-label v-if="recipe.tags.length" class="muted">
+              {{ recipe.tags.map(t => t.name).join(", ") }}
+            </q-item-label>
+          </q-item-section>
+          <q-item-section v-if="STATUS[recipe.status]" side>
+            <q-badge
+              :color="STATUS[recipe.status]?.color"
+              :label="STATUS[recipe.status]?.label"
+              class="q-pa-xs"
+            />
+          </q-item-section>
+        </q-item>
+      </q-list>
+    </template>
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from "vue";
-import { useRouter } from "vue-router";
+import { computed, onMounted } from "vue";
+import type { RecipeListItem, RecipeStatus } from "@/services/api";
 import { useRecipesStore } from "@/stores/recipes";
+import { displayTitle, filterRecipes, tagsByUse } from "@/utils/recipe";
 
 const store = useRecipesStore();
-const router = useRouter();
+onMounted(() => store.load());
 
-onMounted(() => {
-  // Odśwież tylko gdy dane nieświeże (np. po dodaniu przepisu invalidate()).
-  if (!store.loaded) void store.fetchList();
-});
+const tags = computed(() => tagsByUse(store.recipes ?? []));
+const found = computed(() =>
+  filterRecipes(store.recipes ?? [], store.query ?? "", store.tag)
+);
 
-function openRecipe(id: number): void {
-  void router.push(`/recipe/${id}`);
+const STATUS: Partial<Record<RecipeStatus, { label: string; color: string }>> =
+  {
+    reading: { label: "Do odczytania", color: "secondary" },
+    review: { label: "Do sprawdzenia", color: "secondary" },
+    failed: { label: "Nieodczytany", color: "negative" }
+  };
+
+function details(r: RecipeListItem): string {
+  return [
+    r.pan,
+    r.ovenTempC && `${r.ovenTempC}°C`,
+    r.bakeMinutes && `${r.bakeMinutes} min`
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("pl-PL", {
-    day: "numeric",
-    month: "short",
-    year: "numeric"
-  });
-}
-
-const SOURCE_LABELS: Record<string, string> = {
-  instagram: "Instagram",
-  website: "WWW",
-  manual: "Ręcznie"
-};
-
-function sourceLabel(type: string): string {
-  return SOURCE_LABELS[type] ?? type;
-}
-
-function sourceColor(type: string): string {
-  return type === "instagram" ? "purple" : type === "website" ? "teal" : "grey";
+function showAll(): void {
+  store.query = "";
+  store.tag = null;
 }
 </script>
+
+<style scoped>
+.tag-row {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.tag-row > * {
+  flex-shrink: 0;
+}
+</style>

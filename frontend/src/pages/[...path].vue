@@ -1,21 +1,6 @@
 <template>
-  <div
-    class="fullscreen bg-blue text-white text-center q-pa-md flex flex-center"
-  >
-    <div>
-      <div style="font-size: 30vh"> 404 </div>
-
-      <div class="text-h2" style="opacity: 0.4"> Oops. Nothing here... </div>
-
-      <q-btn
-        class="q-mt-xl"
-        color="white"
-        text-color="blue"
-        unelevated
-        to="/"
-        label="Go Home"
-        no-caps
-      />
-    </div>
+  <div class="fullscreen column flex-center q-pa-md q-gutter-md">
+    <h1 class="page-title">Nie ma takiej strony</h1>
+    <q-btn color="primary" unelevated no-caps to="/" label="Moje przepisy" />
   </div>
 </template>

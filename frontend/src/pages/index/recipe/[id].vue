@@ -1,154 +1,168 @@
 <template>
-  <q-page padding>
-    <q-btn
-      flat
-      dense
-      no-caps
-      icon="arrow_back"
-      label="Przepisy"
-      to="/"
-      class="q-mb-md"
-    />
+  <q-page class="page">
+    <p v-if="error" class="text-negative">{{ error }}</p>
 
-    <div v-if="loading" class="q-gutter-md">
-      <q-skeleton type="text" width="60%" class="text-h4" />
-      <q-skeleton type="rect" height="200px" />
+    <div v-else-if="!recipe" class="flex flex-center q-pa-xl">
+      <q-spinner color="primary" size="40px" />
     </div>
 
-    <q-banner v-else-if="error" class="bg-red-1 text-red-9" rounded>
-      <template #avatar><q-icon name="error" color="negative" /></template>
-      {{ error }}
-    </q-banner>
+    <div v-else-if="reading" class="text-center q-py-xl" role="status">
+      <q-spinner color="primary" size="48px" />
+      <p class="text-subtitle1 text-weight-bold q-mt-md q-mb-xs">
+        Odczytuję przepis
+      </p>
+      <p class="muted">
+        Zwykle trwa to kilkanaście sekund.
+        <template v-if="recipe.sourceUrl">Link jest już zapisany.</template>
+      </p>
+    </div>
 
-    <template v-else-if="recipe">
-      <div class="row items-center justify-between q-mb-xs">
-        <div class="text-h4">{{ recipe.title }}</div>
-        <q-badge
-          :color="sourceColor(recipe.sourceType)"
-          :label="sourceLabel(recipe.sourceType)"
-        />
-      </div>
-      <div class="text-caption text-grey q-mb-md">
-        {{ recipe.servings }} porcji · dodano {{ formatDate(recipe.createdAt) }}
-        <template v-if="recipe.sourceUrl">
-          ·
-          <a :href="recipe.sourceUrl" target="_blank" rel="noopener">źródło</a>
-        </template>
-      </div>
+    <RecipeFailed
+      v-else-if="recipe.status === 'failed' || recipe.status === 'reading'"
+      :recipe
+      @read="read"
+      @remove="remove"
+    />
 
-      <!-- Składniki (tylko odczyt) -->
-      <q-card flat bordered class="q-mb-md">
-        <q-card-section>
-          <div class="text-subtitle1 q-mb-sm">
-            Składniki ({{ recipe.ingredients.length }})
-          </div>
-          <div class="ingredients-scroll">
-            <q-markup-table flat dense class="ingredients-table">
-              <thead>
-                <tr>
-                  <th class="text-left" style="width: 32px">#</th>
-                  <th class="text-left">Nazwa</th>
-                  <th class="text-left">Marka</th>
-                  <th class="text-right">Ilość</th>
-                  <th class="text-left">Jedn.</th>
-                  <th class="text-right">Gramy</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="ing in recipe.ingredients" :key="ing.id">
-                  <td class="text-grey">{{ ing.order }}</td>
-                  <td>{{ ing.name }}</td>
-                  <td>{{ ing.brand ?? "—" }}</td>
-                  <td class="text-right">{{ ing.amount ?? "—" }}</td>
-                  <td>{{ ing.unit ?? "—" }}</td>
-                  <td class="text-right">
-                    {{
-                      ing.amountInGrams != null ? `${ing.amountInGrams} g` : "—"
-                    }}
-                  </td>
-                </tr>
-              </tbody>
-            </q-markup-table>
-          </div>
-        </q-card-section>
-      </q-card>
+    <RecipeEditor
+      v-else-if="recipe.status === 'review' || editing"
+      ref="editor"
+      :recipe
+      :saving
+      @save="save"
+      @cancel="stopEditing"
+      @remove="remove"
+    />
 
-      <!-- Oryginalny tekst -->
-      <q-expansion-item
-        v-if="recipe.rawText"
-        icon="notes"
-        label="Oryginalny tekst"
-        header-class="text-grey-8"
-        bordered
-        class="rounded-borders"
-      >
-        <q-card flat bordered>
-          <q-card-section class="text-body2" style="white-space: pre-wrap">
-            {{ recipe.rawText }}
-          </q-card-section>
-        </q-card>
-      </q-expansion-item>
-    </template>
+    <RecipeView
+      v-else
+      :recipe
+      @edit="router.push({ query: { edit: '1' } })"
+      @remove="remove"
+    />
   </q-page>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
-import { api, ApiError, type RecipeDetail } from "@/services/api";
+import { computed, onMounted, ref, useTemplateRef } from "vue";
+import { Dialog, useQuasar } from "quasar";
+import {
+  onBeforeRouteLeave,
+  onBeforeRouteUpdate,
+  useRoute,
+  useRouter
+} from "vue-router";
+import RecipeEditor from "@/components/RecipeEditor.vue";
+import RecipeFailed from "@/components/RecipeFailed.vue";
+import RecipeView from "@/components/RecipeView.vue";
+import {
+  api,
+  errorMessage,
+  type Recipe,
+  type RecipeInput
+} from "@/services/api";
 
+const $q = useQuasar();
 const route = useRoute();
-const recipe = ref<RecipeDetail | null>(null);
-const loading = ref(true);
+const router = useRouter();
+const id = Number((route.params as { id: string }).id);
+
+const recipe = ref<Recipe | null>(null);
 const error = ref<string | null>(null);
+const reading = ref(false);
+const saving = ref(false);
+const editor = useTemplateRef("editor");
+// Edycja jest w adresie, żeby „wstecz" w telefonie zamykało formularz.
+const editing = computed(() => route.query.edit === "1");
+let leaveFreely = false;
 
 onMounted(async () => {
-  // Cast: typed-router generuje typy tras dopiero przy quasar dev/build; tu
-  // czytamy param bezpiecznie niezależnie od stanu generacji.
-  const id = Number((route.params as Record<string, string>).id);
-  if (!Number.isInteger(id) || id <= 0) {
-    error.value = "Nieprawidłowy identyfikator przepisu.";
-    loading.value = false;
-    return;
-  }
   try {
     recipe.value = await api.get(id);
   } catch (err) {
-    error.value =
-      err instanceof ApiError ? err.message : "Nie udało się pobrać przepisu.";
-  } finally {
-    loading.value = false;
+    error.value = errorMessage(err);
+    return;
   }
+  if (recipe.value.status === "reading") await read();
 });
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("pl-PL", {
-    day: "numeric",
-    month: "short",
-    year: "numeric"
+async function read(text?: string): Promise<void> {
+  reading.value = true;
+  try {
+    recipe.value = await api.read(id, text);
+  } catch (err) {
+    $q.notify({ type: "negative", message: errorMessage(err) });
+  } finally {
+    reading.value = false;
+  }
+}
+
+async function save(input: RecipeInput): Promise<void> {
+  saving.value = true;
+  try {
+    const saved = await api.save(id, input);
+    leaveFreely = true;
+    await stopEditing();
+    recipe.value = saved;
+    $q.notify({ type: "positive", message: "Zapisano." });
+    window.scrollTo(0, 0);
+  } catch (err) {
+    $q.notify({ type: "negative", message: errorMessage(err) });
+  } finally {
+    saving.value = false;
+    leaveFreely = false;
+  }
+}
+
+async function stopEditing(): Promise<void> {
+  if (editing.value) await router.replace({ query: {} });
+  else if (!leaveFreely) await router.push("/");
+}
+
+async function remove(): Promise<void> {
+  try {
+    await api.remove(id);
+    leaveFreely = true;
+    await router.replace("/");
+    $q.notify({
+      message: "Przepis jest w koszu.",
+      actions: [
+        {
+          label: "Cofnij",
+          noCaps: true,
+          color: "white",
+          handler: () => void undoRemove()
+        }
+      ]
+    });
+  } catch (err) {
+    $q.notify({ type: "negative", message: errorMessage(err) });
+  }
+}
+
+async function undoRemove(): Promise<void> {
+  try {
+    await api.restore(id);
+    await router.push(`/recipe/${id}`);
+  } catch (err) {
+    $q.notify({ type: "negative", message: errorMessage(err) });
+  }
+}
+
+/** Pyta tylko wtedy, gdy coś zostało zmienione. */
+function confirmLeave(): true | Promise<boolean> {
+  if (leaveFreely || !editor.value?.isDirty()) return true;
+  return new Promise(resolve => {
+    Dialog.create({
+      title: "Porzucić zmiany?",
+      message: "Poprawki w tym przepisie nie są zapisane.",
+      cancel: { label: "Wróć do edycji", flat: true, noCaps: true },
+      ok: { label: "Porzuć", color: "negative", unelevated: true, noCaps: true }
+    })
+      .onOk(() => resolve(true))
+      .onCancel(() => resolve(false));
   });
 }
-
-const SOURCE_LABELS: Record<string, string> = {
-  instagram: "Instagram",
-  website: "WWW",
-  manual: "Ręcznie"
-};
-
-function sourceLabel(type: string): string {
-  return SOURCE_LABELS[type] ?? type;
-}
-
-function sourceColor(type: string): string {
-  return type === "instagram" ? "purple" : type === "website" ? "teal" : "grey";
-}
+onBeforeRouteLeave(confirmLeave);
+onBeforeRouteUpdate(confirmLeave);
 </script>
-
-<style scoped>
-.ingredients-scroll {
-  overflow-x: auto;
-}
-.ingredients-table {
-  min-width: 560px;
-}
-</style>

@@ -1,39 +1,22 @@
-import { defineStore, acceptHMRUpdate } from "pinia";
+import { defineStore } from "pinia";
 import { ref } from "vue";
-import { api, ApiError, type Recipe } from "@/services/api";
+import { api, errorMessage, type RecipeListItem } from "@/services/api";
 
-// Lekki store tylko na listę przepisów — współdzieloną między stroną listy
-// a odświeżeniem po zapisie. Wizard importu trzyma stan lokalnie (ref/reactive).
+// Lista, szukany tekst i tag przetrwają wejście w przepis i powrót.
 export const useRecipesStore = defineStore("recipes", () => {
-  const recipes = ref<Recipe[]>([]);
-  const loading = ref(false);
+  const recipes = ref<RecipeListItem[] | null>(null);
   const error = ref<string | null>(null);
-  const loaded = ref(false);
+  const query = ref("");
+  const tag = ref<string | null>(null);
 
-  async function fetchList(): Promise<void> {
-    loading.value = true;
-    error.value = null;
+  async function load(): Promise<void> {
     try {
       recipes.value = await api.list();
-      loaded.value = true;
+      error.value = null;
     } catch (err) {
-      error.value =
-        err instanceof ApiError
-          ? err.message
-          : "Nie udało się pobrać listy przepisów.";
-    } finally {
-      loading.value = false;
+      error.value = errorMessage(err);
     }
   }
 
-  // Wywoływane po zapisie nowego przepisu — kolejne wejście na listę odświeży.
-  function invalidate(): void {
-    loaded.value = false;
-  }
-
-  return { recipes, loading, error, loaded, fetchList, invalidate };
+  return { recipes, error, query, tag, load };
 });
-
-if (import.meta.hot) {
-  import.meta.hot.accept(acceptHMRUpdate(useRecipesStore, import.meta.hot));
-}

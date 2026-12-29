@@ -53,7 +53,7 @@ export default defineConfig((/* ctx */) => {
       // https://v2.quasar.dev/quasar-cli-vite/page-routing-with-vue-router#filename-based-routing
       filenameBasedRouting: true,
 
-      vueRouterMode: "hash", // available values: 'hash', 'history'
+      vueRouterMode: "history", // available values: 'hash', 'history'
       // vueRouterBase,
       // vueDevtools,
 
@@ -85,7 +85,7 @@ export default defineConfig((/* ctx */) => {
     devServer: {
       // https: true,
       port: 9000,
-      open: true, // opens browser window automatically
+      open: true,
       // Backend Fastify słucha na IPv4 — 127.0.0.1, NIE localhost (na Windows
       // localhost idzie najpierw na IPv6 ::1 i proxy dostaje ECONNREFUSED).
       proxy: {
@@ -108,7 +108,7 @@ export default defineConfig((/* ctx */) => {
       // directives: [],
 
       // Quasar plugins
-      plugins: ["Notify", "Loading"]
+      plugins: ["Notify", "Dialog"]
     },
 
     // animations: 'all', // --- includes all animations

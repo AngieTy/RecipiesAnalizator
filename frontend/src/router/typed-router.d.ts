@@ -39,8 +39,9 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       Record<never, never>,
       | '//(index)'
-      | '//import'
+      | '//add'
       | '//recipe/[id]'
+      | '//trash'
     >,
     '//(index)': RouteRecordInfo<
       '//(index)',
@@ -49,9 +50,9 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
-    '//import': RouteRecordInfo<
-      '//import',
-      '/import',
+    '//add': RouteRecordInfo<
+      '//add',
+      '/add',
       Record<never, never>,
       Record<never, never>,
       | never
@@ -61,6 +62,13 @@ declare module 'vue-router/auto-routes' {
       '/recipe/:id',
       { id: ParamValue<true> },
       { id: ParamValue<false> },
+      | never
+    >,
+    '//trash': RouteRecordInfo<
+      '//trash',
+      '/trash',
+      Record<never, never>,
+      Record<never, never>,
       | never
     >,
     '/[...path]': RouteRecordInfo<
@@ -87,8 +95,9 @@ declare module 'vue-router/auto-routes' {
       routes:
         | '/'
         | '//(index)'
-        | '//import'
+        | '//add'
         | '//recipe/[id]'
+        | '//trash'
       views:
         | 'default'
       pathParamNames:
@@ -102,9 +111,9 @@ declare module 'vue-router/auto-routes' {
       pathParamNames:
         | never
     }
-    'src/pages/index/import.vue': {
+    'src/pages/index/add.vue': {
       routes:
-        | '//import'
+        | '//add'
       views:
         | never
       pathParamNames:
@@ -117,6 +126,14 @@ declare module 'vue-router/auto-routes' {
         | never
       pathParamNames:
         | 'id'
+    }
+    'src/pages/index/trash.vue': {
+      routes:
+        | '//trash'
+      views:
+        | never
+      pathParamNames:
+        | never
     }
     'src/pages/[...path].vue': {
       routes:

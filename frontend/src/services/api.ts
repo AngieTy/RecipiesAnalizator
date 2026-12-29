@@ -1,157 +1,111 @@
-// Warstwa komunikacji z backendem Fastify. Wszystkie ścieżki idą przez proxy
-// dev (/api → 127.0.0.1:3000, patrz quasar.config.ts). Typy DTO odwzorowują
-// kontrakty backendu (backend/src/schemas + extractor + model Prismy).
+// Kontrakt backendu: backend/src/routes/recipes.ts i backend/src/recipeSchema.ts.
 
-// ─── Typy DTO ────────────────────────────────────────────────────────────
+export type RecipeStatus = "reading" | "review" | "ready" | "failed";
 
-/** Składnik po ekstrakcji / do zapisu (backend: ingredientSchema). */
-// `| undefined` na polach opcjonalnych świadomie — kod ustawia je na undefined
-// przy edycji (exactOptionalPropertyTypes jest włączone w tsconfig Quasara).
-export interface IngredientDraft {
+export interface Tag {
+  id: number;
   name: string;
-  brand?: string | undefined;
-  amount?: number | undefined;
-  unit?: string | undefined;
-  amountInGrams?: number | undefined;
-  order: number;
 }
 
-/** Wynik POST /api/recipes/extract (backend: extractedRecipeSchema). */
-export interface ExtractedRecipe {
-  title: string;
-  servings?: number | undefined;
-  ingredients: IngredientDraft[];
-  instructions: string;
-}
-
-export type SourceType = "instagram" | "website" | "manual";
-
-/** Body POST /api/recipes (backend: saveRecipeBodySchema). Bez instructions —
- *  Recipe nie ma takiej kolumny, oryginał trzymamy w rawText. */
-export interface SaveRecipeBody {
-  title: string;
-  servings?: number | undefined;
-  sourceType: SourceType;
-  sourceUrl?: string | undefined;
-  rawText: string;
-  ingredients: IngredientDraft[];
-}
-
-/** Wiersz Recipe z bazy (GET /api/recipes — lista, bez składników). */
-export interface Recipe {
-  id: number;
-  title: string;
-  sourceUrl: string | null;
-  sourceType: string;
-  rawText: string | null;
-  photoUrl: string | null;
-  servings: number;
-  categoryId: number | null;
-  userId: number;
-  ingredientHash: string | null;
-  deletedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-/** Składnik zapisany w bazie (część szczegółu). */
-export interface SavedIngredient {
-  id: number;
+export interface Ingredient {
+  section: string | null;
   name: string;
   brand: string | null;
   amount: number | null;
   unit: string | null;
-  amountInGrams: number | null;
-  order: number;
-  recipeId: number;
+  grams: number | null;
 }
 
-/** GET /api/recipes/:id — Recipe + składniki. */
-export interface RecipeDetail extends Recipe {
-  ingredients: SavedIngredient[];
+interface RecipeBase {
+  id: number;
+  status: RecipeStatus;
+  readError: string | null;
+  title: string | null;
+  sourceType: "instagram" | "website" | "manual";
+  sourceUrl: string | null;
+  servings: number | null;
+  pan: string | null;
+  ovenTempC: number | null;
+  ovenMode: string | null;
+  bakeMinutes: number | null;
+  notes: string | null;
+  deletedAt: string | null;
+  createdAt: string;
+  tags: Tag[];
 }
 
-/** Wynik POST /api/recipes/import-preview. */
-export interface ImportPreview {
-  caption: string;
-  sourceUrl: string;
+export interface RecipeListItem extends RecipeBase {
+  ingredients: { name: string }[];
 }
 
-// ─── Obsługa błędów ──────────────────────────────────────────────────────
-
-/** Błąd HTTP z ustrukturyzowanym ciałem backendu ({ error, message }). */
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string
-  ) {
-    super(message);
-    this.name = "ApiError";
-  }
+export interface Recipe extends RecipeBase {
+  rawText: string | null;
+  steps: string[];
+  ingredients: Ingredient[];
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/** To, co zapisuje formularz. Link i oryginalny tekst zostają bez zmian. */
+export interface RecipeInput {
+  title: string;
+  servings: number | null;
+  pan: string | null;
+  ovenTempC: number | null;
+  ovenMode: string | null;
+  bakeMinutes: number | null;
+  notes: string | null;
+  steps: string[];
+  tags: string[];
+  ingredients: Ingredient[];
+}
+
+/** Błąd z komunikatem gotowym do pokazania. */
+export class ApiError extends Error {}
+
+export function errorMessage(err: unknown): string {
+  return err instanceof ApiError
+    ? err.message
+    : "Coś poszło nie tak. Spróbuj ponownie.";
+}
+
+async function request<T>(
+  method: string,
+  path: string,
+  body?: object
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
-      headers: { "Content-Type": "application/json" },
-      ...init
+      method,
+      ...(body && {
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      })
     });
   } catch {
-    throw new ApiError(0, "network_error", "Brak połączenia z serwerem.");
+    throw new ApiError("Brak połączenia z serwerem.");
   }
+  if (res.status === 204) return undefined as T;
 
-  if (!res.ok) {
-    // Backend zwraca { error, message }; gdyby nie — sensowny fallback.
-    const body = (await res.json().catch(() => null)) as {
-      error?: string;
-      message?: string;
-    } | null;
-    throw new ApiError(
-      res.status,
-      body?.error ?? "http_error",
-      body?.message ?? `Błąd serwera (${res.status}).`
-    );
+  const data = (await res.json().catch(() => null)) as
+    | (T & { message?: string })
+    | null;
+  if (!res.ok || data === null) {
+    throw new ApiError(data?.message ?? `Błąd serwera (${res.status}).`);
   }
-
-  return res.json() as Promise<T>;
+  return data;
 }
 
-// ─── Endpointy ───────────────────────────────────────────────────────────
-
 export const api = {
-  /** Pobiera opis posta IG z linku (może zwrócić błąd → fallback ręczny). */
-  importPreview(url: string): Promise<ImportPreview> {
-    return request<ImportPreview>("/recipes/import-preview", {
-      method: "POST",
-      body: JSON.stringify({ url })
-    });
-  },
-
-  /** Ekstrahuje ustrukturyzowany przepis z surowego tekstu (Claude). */
-  extract(rawText: string): Promise<ExtractedRecipe> {
-    return request<ExtractedRecipe>("/recipes/extract", {
-      method: "POST",
-      body: JSON.stringify({ rawText })
-    });
-  },
-
-  /** Zapisuje przepis (Recipe + Ingredient[]). */
-  save(body: SaveRecipeBody): Promise<RecipeDetail> {
-    return request<RecipeDetail>("/recipes", {
-      method: "POST",
-      body: JSON.stringify(body)
-    });
-  },
-
-  /** Lista przepisów użytkownika (bez składników). */
-  list(): Promise<Recipe[]> {
-    return request<Recipe[]>("/recipes");
-  },
-
-  /** Szczegół przepisu ze składnikami. */
-  get(id: number): Promise<RecipeDetail> {
-    return request<RecipeDetail>(`/recipes/${id}`);
-  }
+  list: (trash = false) =>
+    request<RecipeListItem[]>("GET", trash ? "/recipes?trash=1" : "/recipes"),
+  get: (id: number) => request<Recipe>("GET", `/recipes/${id}`),
+  create: (source: { url?: string; text?: string }) =>
+    request<Recipe>("POST", "/recipes", source),
+  read: (id: number, text?: string) =>
+    request<Recipe>("POST", `/recipes/${id}/read`, text ? { text } : undefined),
+  save: (id: number, input: RecipeInput) =>
+    request<Recipe>("PUT", `/recipes/${id}`, input),
+  remove: (id: number) => request<void>("DELETE", `/recipes/${id}`),
+  restore: (id: number) => request<Recipe>("POST", `/recipes/${id}/restore`),
+  tags: () => request<Tag[]>("GET", "/tags")
 };
