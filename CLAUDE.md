@@ -14,6 +14,10 @@ Leży poza repo, w `C:\Users\Angela\OneDrive\Dokumenty\Obsidian Vault\Recipe Ana
 
 Pozostałe pliki opisują starą koncepcję i służą jako historia.
 
+## Historia zmian
+
+Po każdej skończonej i sprawdzonej zmianie zrób osobny lokalny commit, bo historia gita jest dziennikiem projektu. Push tylko na prośbę.
+
 ## Niezmienniki
 
 - Przepis zawsze zachowuje link do źródła (`sourceUrl`), także gdy odczyt treści się nie uda. Wyjątek: przepis wklejony jako sam tekst.
