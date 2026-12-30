@@ -6,6 +6,7 @@ import {
   createWebHashHistory,
   createWebHistory
 } from "vue-router";
+import { setUnauthorizedHandler } from "@/services/api";
 
 /*
  * If not building with SSR mode, you can
@@ -31,6 +32,13 @@ export default defineRouter((/* { store, ssrContext } */) => {
     // quasar.conf.js -> build -> vueRouterMode
     // quasar.conf.js -> build -> publicPath
     history: createHistory(import.meta.env.QUASAR_VUE_ROUTER_BASE)
+  });
+
+  // Po zalogowaniu wracamy pod ten sam adres, także z treścią z „Udostępnij".
+  setUnauthorizedHandler(() => {
+    const { path, fullPath } = Router.currentRoute.value;
+    if (path === "/login") return;
+    void Router.replace({ path: "/login", query: { next: fullPath } });
   });
 
   // enable HMR for it

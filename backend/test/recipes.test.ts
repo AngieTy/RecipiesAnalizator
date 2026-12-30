@@ -37,7 +37,7 @@ let app: ReturnType<typeof buildApp>;
 
 beforeAll(async () => {
   db = await openLocalDb();
-  app = buildApp({ prisma: db.prisma, fetchCaption, extract });
+  app = buildApp({ prisma: db.prisma, password: null, fetchCaption, extract });
 }, 60_000);
 
 afterAll(async () => {

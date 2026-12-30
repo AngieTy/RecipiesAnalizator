@@ -1,6 +1,7 @@
 import Fastify, { type FastifyServerOptions } from "fastify";
 import type { PrismaClient } from "@prisma/client";
 import { ZodError } from "zod";
+import { createAuth } from "./auth.js";
 import type { extractRecipe } from "./extractor.js";
 import { recipeRoutes } from "./routes/recipes.js";
 import type { fetchInstagramCaption } from "./services/instagram.js";
@@ -8,6 +9,8 @@ import type { fetchInstagramCaption } from "./services/instagram.js";
 /** Usługi zewnętrzne są wstrzykiwane, żeby testy działały bez sieci i kosztów. */
 export interface AppDeps {
   prisma: PrismaClient;
+  /** Null wyłącza logowanie, tylko do pracy lokalnej. */
+  password: string | null;
   fetchCaption: typeof fetchInstagramCaption;
   extract: typeof extractRecipe;
 }
@@ -44,6 +47,16 @@ export function buildApp(
     return { ok: true };
   });
 
-  app.register(async (api) => recipeRoutes(api, deps), { prefix: "/api" });
+  const auth = deps.password === null ? null : createAuth(deps.password);
+  if (auth) {
+    app.register(async (api) => auth.loginRoute(api), { prefix: "/api" });
+  }
+  app.register(
+    async (api) => {
+      if (auth) api.addHook("onRequest", auth.requireLogin);
+      recipeRoutes(api, deps);
+    },
+    { prefix: "/api" },
+  );
   return app;
 }

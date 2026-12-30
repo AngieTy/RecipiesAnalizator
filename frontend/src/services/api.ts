@@ -67,6 +67,13 @@ export function errorMessage(err: unknown): string {
     : "Coś poszło nie tak. Spróbuj ponownie.";
 }
 
+let onUnauthorized = () => {};
+
+/** Router podpina tu przejście do logowania. */
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler;
+}
+
 async function request<T>(
   method: string,
   path: string,
@@ -84,6 +91,7 @@ async function request<T>(
   } catch {
     throw new ApiError("Brak połączenia z serwerem.");
   }
+  if (res.status === 401) onUnauthorized();
   if (res.status === 204) return undefined as T;
 
   const data = (await res.json().catch(() => null)) as
@@ -96,6 +104,7 @@ async function request<T>(
 }
 
 export const api = {
+  login: (password: string) => request<void>("POST", "/login", { password }),
   list: (trash = false) =>
     request<RecipeListItem[]>("GET", trash ? "/recipes?trash=1" : "/recipes"),
   get: (id: number) => request<Recipe>("GET", `/recipes/${id}`),

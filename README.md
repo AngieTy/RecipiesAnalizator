@@ -15,6 +15,8 @@ npm run dev
 
 Backend działa na `http://127.0.0.1:3000`, front na `http://localhost:9000`. Lokalna baza tworzy się sama.
 
+Logowanie włącza `APP_PASSWORD` w `backend/.env`. Lokalnie jest opcjonalne, przy wdrożeniu (`npm start`) wymagane.
+
 ## Sprawdzenie backendu
 
 ```powershell

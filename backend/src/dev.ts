@@ -13,7 +13,12 @@ mkdirSync(dataDir, { recursive: true });
 
 const { prisma, close } = await openLocalDb(dataDir);
 const app = buildApp(
-  { prisma, extract: extractRecipe, fetchCaption: fetchInstagramCaption },
+  {
+    prisma,
+    password: env.APP_PASSWORD || null,
+    extract: extractRecipe,
+    fetchCaption: fetchInstagramCaption,
+  },
   { transport: { target: "pino-pretty" } },
 );
 app.addHook("onClose", close);
