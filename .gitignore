@@ -4,6 +4,7 @@ node_modules/
 # build output
 dist/
 .quasar/
+.vercel/
 
 # environment variables (allow only .env.example)
 .env

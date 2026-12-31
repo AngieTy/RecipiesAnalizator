@@ -15,7 +15,13 @@ npm run dev
 
 Backend działa na `http://127.0.0.1:3000`, front na `http://localhost:9000`. Lokalna baza tworzy się sama.
 
-Logowanie włącza `APP_PASSWORD` w `backend/.env`. Lokalnie jest opcjonalne, przy wdrożeniu (`npm start`) wymagane.
+Logowanie włącza `APP_PASSWORD` w `backend/.env`. Lokalnie jest opcjonalne, przy wdrożeniu wymagane.
+
+## Wdrożenie
+
+Vercel według `vercel.json`: front jako pliki statyczne, backend jako jedna funkcja pod `/api`. Baza na Neon. Migracje uruchamia tylko wdrożenie produkcyjne.
+
+Zmienne w panelu Vercel: `DATABASE_URL`, `DATABASE_URL_UNPOOLED` (obie ustawia integracja Neon), `APP_PASSWORD`, `ANTHROPIC_API_KEY`, `APIFY_TOKEN`.
 
 ## Sprawdzenie backendu
 
